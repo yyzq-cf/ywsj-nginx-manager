@@ -26,13 +26,19 @@ CERT_SNIPPET=/etc/nginx/default-certs.conf
 SEEN_FP=/tmp/.seen_cert_fp
 : > "$SEEN_FP"
 CERT_COUNT=0
-for crt in /etc/nginx/ssl/*/fullchain.pem; do
+for crt in /etc/nginx/ssl/*.cer /etc/nginx/ssl/*.crt /etc/nginx/ssl/*.pem \
+           /etc/nginx/ssl/*/*.cer /etc/nginx/ssl/*/*.crt /etc/nginx/ssl/*/*.pem; do
     [ -f "$crt" ] || continue
     case "$crt" in */_default/*) continue ;; esac
-    key="$(dirname "$crt")/privkey.pem"
-    [ -f "$key" ] || continue
-    fp=$(openssl x509 -in "$crt" -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)
+    # 只处理真正的证书文件 (排除私钥/链文件), 目录式与扁平式布局都兼容
+    fp=$(openssl x509 -in "$crt" -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2 || true)
     [ -n "$fp" ] || continue
+    base=${crt%.*}
+    key=""
+    for cand in "$base.key" "$(dirname "$crt")/privkey.pem" "$base.privkey.pem" "$(dirname "$crt")/key.pem"; do
+        if [ -f "$cand" ]; then key="$cand"; break; fi
+    done
+    [ -n "$key" ] || continue
     grep -qxF "$fp" "$SEEN_FP" && continue
     echo "$fp" >> "$SEEN_FP"
     printf '    ssl_certificate     %s;\n    ssl_certificate_key %s;\n' "$crt" "$key" >> "$CERT_SNIPPET"
