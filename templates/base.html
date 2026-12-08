@@ -47,7 +47,7 @@
                 </a>
             </nav>
             <div class="sidebar-footer">
-                <span class="version-badge">v{{ version }}</span>
+                <span class="version-badge">v{{ version.lstrip('v') }}</span>
             </div>
         </aside>
 
@@ -196,7 +196,7 @@
                     <div class="about-section">
                         <div class="about-item">
                             <span class="about-label">{{ t('settings.current_version') }}:</span>
-                            <span class="about-value">v{{ version }}</span>
+                            <span class="about-value">v{{ version.lstrip('v') }}</span>
                         </div>
                         <div class="about-item">
                             <span class="about-label">GitHub:</span>

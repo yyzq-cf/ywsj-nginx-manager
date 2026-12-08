@@ -45,7 +45,7 @@ body {
     background: var(--bg);
     color: var(--text);
     transition: var(--transition);
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 /* ============ 布局 ============ */
@@ -121,6 +121,9 @@ body {
 }
 
 .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 90;
     height: var(--topbar-h);
     background: var(--bg-secondary);
     border-bottom: 1px solid var(--border);
