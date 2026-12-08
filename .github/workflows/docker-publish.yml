@@ -70,11 +70,40 @@ jobs:
           git tag ${{ steps.version.outputs.tag }}
           git push origin ${{ steps.version.outputs.tag }}
 
+      - name: Build release notes
+        run: |
+          PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          NGINX_VER=$(grep -oP '(?<=ARG NGINX_VERSION=)[0-9.]+' Dockerfile || echo "unknown")
+          {
+            echo "## 🚀 ywsj-nginx-manager ${{ steps.version.outputs.tag }}"
+            echo ""
+            echo "| 项目 | 内容 |"
+            echo "| --- | --- |"
+            echo "| Nginx 版本 | \`${NGINX_VER}\` |"
+            echo "| 镜像 | \`ywsj/nginx-manager:${{ steps.version.outputs.tag }}\` / \`latest\` |"
+            echo "| 架构 | amd64 / arm64 |"
+            echo "| 构建时间 | $(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M') (UTC+8) |"
+            echo ""
+            echo "### 本次更新"
+            echo ""
+            if [ -n "$PREV" ]; then
+              git log --no-merges --pretty=format:'- %s (%h)' "$PREV..HEAD"
+            else
+              echo "- 首次构建"
+            fi
+            echo ""
+            echo ""
+            if [ -n "$PREV" ]; then
+              echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV}...${{ steps.version.outputs.tag }}"
+            fi
+          } > /tmp/release_notes.md
+          cat /tmp/release_notes.md
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          generate_release_notes: true
+          body_path: /tmp/release_notes.md
 
       - name: Sync Docker Hub description
         uses: peter-evans/dockerhub-description@v3
