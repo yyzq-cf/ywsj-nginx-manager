@@ -19,6 +19,29 @@ if [ ! -s "$DEFAULT_CRT" ] || [ ! -s "$DEFAULT_KEY" ]; then
         || echo "[entrypoint] WARNING: failed to generate 443 fallback cert"
 fi
 
+# 443 兜底站附加证书: 把站点已有证书挂进兜底站,
+# 这样证书覆盖但未配置的域名也能握手成功(再返回 404), 不弹证书警告
+CERT_SNIPPET=/etc/nginx/default-certs.conf
+: > "$CERT_SNIPPET"
+SEEN_FP=/tmp/.seen_cert_fp
+: > "$SEEN_FP"
+CERT_COUNT=0
+for crt in /etc/nginx/ssl/*/fullchain.pem; do
+    [ -f "$crt" ] || continue
+    case "$crt" in */_default/*) continue ;; esac
+    key="$(dirname "$crt")/privkey.pem"
+    [ -f "$key" ] || continue
+    fp=$(openssl x509 -in "$crt" -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)
+    [ -n "$fp" ] || continue
+    grep -qxF "$fp" "$SEEN_FP" && continue
+    echo "$fp" >> "$SEEN_FP"
+    printf '    ssl_certificate     %s;\n    ssl_certificate_key %s;\n' "$crt" "$key" >> "$CERT_SNIPPET"
+    CERT_COUNT=$((CERT_COUNT + 1))
+done
+rm -f "$SEEN_FP"
+echo "[entrypoint] 兜底站附加证书: $CERT_COUNT 张"
+
+
 # 检查 nginx 是否支持 stream 模块 (在改权限前以 root 执行)
 if nginx -t 2>&1 | grep -q 'unknown directive "stream"'; then
     echo "[entrypoint] nginx does not support stream module, removing stream block..."
