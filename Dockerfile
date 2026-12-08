@@ -1,5 +1,8 @@
 FROM python:3.12-slim
 
+# nginx 版本（nginx.org 稳定源），升级时改这里并重建
+ARG NGINX_VERSION=1.30.8
+
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
 ENV PYTHONUNBUFFERED=1
@@ -13,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         && curl -fsSL https://nginx.org/keys/nginx_signing.key | gpg --dearmor -o /usr/share/keyrings/nginx-archive-keyring.gpg \
         && . /etc/os-release && echo "deb [signed-by=/usr/share/keyrings/nginx-archive-keyring.gpg] https://nginx.org/packages/debian ${VERSION_CODENAME} nginx" > /etc/apt/sources.list.d/nginx.list \
         && apt-get update && apt-get install -y --no-install-recommends \
-        nginx \
+        nginx=${NGINX_VERSION}-1~${VERSION_CODENAME} \
         openssl \
         socat \
         cron \
