@@ -58,20 +58,42 @@
     </div>
 </div>
 
-<div class="dashboard-grid">
-    <!-- Nginx 状态卡片 -->
-    <div class="card status-card {{ 'status-ok' if status.running else 'status-down' }}">
-        <div class="card-icon"><i class="fas fa-server"></i></div>
-        <div class="card-body">
-            <div class="card-label">{{ t('dashboard.nginx_status') }}</div>
-            <div class="card-value">{{ t('dashboard.running') if status.running else t('dashboard.stopped') }}</div>
-            {% if status.version %}<div class="card-sub">{{ status.version }}</div>{% endif %}
-            <a href="https://nginx.org/en/download.html" target="_blank" rel="noopener" class="card-link">
-                <i class="fas fa-arrow-up-right-from-square"></i> {{ t('dashboard.check_latest') }}
-            </a>
+<!-- Nginx 运行状态 + 官方版本（通栏横幅） -->
+<div class="version-banner {{ '' if status.running else 'is-down' }}">
+    <div class="vb-left">
+        <span class="status-dot"></span>
+        <div>
+            <div class="vb-title">{{ t('dashboard.nginx_status') }} · {{ t('dashboard.running') if status.running else t('dashboard.stopped') }}</div>
+            <div class="vb-sub" id="verMeta">{{ t('dashboard.version_checking') }}</div>
         </div>
     </div>
 
+    <div class="vb-versions">
+        <div class="ver-item">
+            <span class="ver-label">{{ t('dashboard.current_version') }}</span>
+            <span class="ver-num" id="verCurrent">
+                {% if status.version %}v{{ status.version|replace('nginx/', '') }}{% else %}--{% endif %}
+            </span>
+        </div>
+        <i class="fas fa-angles-right ver-arrow"></i>
+        <div class="ver-item">
+            <span class="ver-label">{{ t('dashboard.latest_version') }}</span>
+            <span class="ver-num ver-num-latest" id="verLatest">--</span>
+        </div>
+        <span class="ver-badge" id="verBadge" hidden></span>
+    </div>
+
+    <div class="vb-actions">
+        <button class="btn btn-ghost btn-sm" id="verRefreshBtn" onclick="refreshNginxVersion(true)">
+            <i class="fas fa-rotate" id="verRefreshIcon"></i> {{ t('dashboard.check_update') }}
+        </button>
+        <a href="https://nginx.org/en/download.html" target="_blank" rel="noopener" class="ver-link">
+            nginx.org <i class="fas fa-arrow-up-right-from-square"></i>
+        </a>
+    </div>
+</div>
+
+<div class="dashboard-grid">
     <!-- 统计卡片 -->
     <div class="card stat-card" onclick="location.href='/hosts'">
         <div class="card-icon"><i class="fas fa-share-nodes"></i></div>
@@ -320,5 +342,77 @@
     updateMonitor();
     setInterval(updateMonitor, 2000);
 })();
+
+// ============ Nginx 官方版本检查 ============
+function fmtVersionAgo(ts) {
+    if (!ts) return '';
+    const secs = Math.max(0, Math.floor(Date.now() / 1000 - ts));
+    if (secs < 60) return i18n.t('dashboard.version_just_now');
+    if (secs < 3600) return i18n.t('dashboard.version_minutes_ago').replace('{n}', Math.floor(secs / 60));
+    return i18n.t('dashboard.version_hours_ago').replace('{n}', Math.floor(secs / 3600));
+}
+
+function renderNginxVersion(d) {
+    const badge = document.getElementById('verBadge');
+    const meta = document.getElementById('verMeta');
+    if (!badge || !meta) return;
+
+    const cur = document.getElementById('verCurrent');
+    const latest = document.getElementById('verLatest');
+    if (d.current) cur.textContent = 'v' + d.current;
+    latest.textContent = d.latest ? 'v' + d.latest : '--';
+
+    badge.hidden = false;
+    if (d.update_available === true) {
+        badge.className = 'ver-badge warn';
+        badge.textContent = '↑ ' + i18n.t('dashboard.version_update_available');
+    } else if (d.update_available === false) {
+        badge.className = 'ver-badge ok';
+        badge.textContent = '✓ ' + i18n.t('dashboard.version_up_to_date');
+    } else {
+        badge.className = 'ver-badge err';
+        badge.textContent = i18n.t('dashboard.version_unknown');
+    }
+
+    if (d.success) {
+        const source = d.stale ? i18n.t('dashboard.version_offline') : 'nginx.org';
+        meta.textContent = source + ' · ' + fmtVersionAgo(d.checked_at);
+    } else {
+        meta.textContent = i18n.t('dashboard.version_failed');
+    }
+}
+
+function refreshNginxVersion(force) {
+    const btn = document.getElementById('verRefreshBtn');
+    const icon = document.getElementById('verRefreshIcon');
+    if (force && btn) { btn.disabled = true; icon.classList.add('fa-spin'); }
+
+    return fetch('/api/nginx/version' + (force ? '?refresh=1' : ''))
+        .then(r => r.json())
+        .then(d => {
+            renderNginxVersion(d);
+            if (force) {
+                if (d.update_available === true) {
+                    showToast(i18n.t('dashboard.version_new_found').replace('{v}', d.latest), 'warning', 5000);
+                } else if (d.update_available === false) {
+                    showToast(i18n.t('dashboard.version_up_to_date') + ' · v' + d.latest, 'success');
+                } else {
+                    showToast(i18n.t('dashboard.version_failed'), 'error', 5000);
+                }
+            }
+        })
+        .catch(() => {
+            const meta = document.getElementById('verMeta');
+            if (meta) meta.textContent = i18n.t('dashboard.version_failed');
+            if (force) showToast(i18n.t('dashboard.version_failed'), 'error', 5000);
+        })
+        .finally(() => {
+            if (btn) { btn.disabled = false; icon.classList.remove('fa-spin'); }
+        });
+}
+
+refreshNginxVersion(false);
+// 页面常开时每 10 分钟轻量刷新一次（服务端 30 分钟缓存，基本不产生外网请求）
+setInterval(function () { refreshNginxVersion(false); }, 10 * 60 * 1000);
 </script>
 {% endblock %}

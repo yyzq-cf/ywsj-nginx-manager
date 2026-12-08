@@ -6,6 +6,19 @@ echo "[entrypoint] ywsj-nginx-manager starting..."
 # 确保目录存在
 mkdir -p /data /etc/nginx/conf.d /etc/nginx/ssl /var/log/nginx /var/www/html /var/lib/nginx/body /var/lib/nginx/proxy /var/lib/nginx/fastcgi /var/lib/nginx/uwsgi /var/lib/nginx/scgi /run
 
+# 443 兜底站需要一张证书: 首次启动生成自签名证书, 之后复用
+DEFAULT_CRT=/etc/nginx/ssl/_default/fullchain.pem
+DEFAULT_KEY=/etc/nginx/ssl/_default/privkey.pem
+if [ ! -s "$DEFAULT_CRT" ] || [ ! -s "$DEFAULT_KEY" ]; then
+    mkdir -p /etc/nginx/ssl/_default
+    openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+        -subj "/CN=unconfigured.invalid" \
+        -addext "subjectAltName=DNS:unconfigured.invalid" \
+        -keyout "$DEFAULT_KEY" -out "$DEFAULT_CRT" 2>/dev/null \
+        && echo "[entrypoint] generated self-signed cert for 443 fallback" \
+        || echo "[entrypoint] WARNING: failed to generate 443 fallback cert"
+fi
+
 # 检查 nginx 是否支持 stream 模块 (在改权限前以 root 执行)
 if nginx -t 2>&1 | grep -q 'unknown directive "stream"'; then
     echo "[entrypoint] nginx does not support stream module, removing stream block..."

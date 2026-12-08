@@ -33,6 +33,7 @@ from ssl_manager import (
     issue_cert, renew_cert, revoke_cert, list_certs, get_cert_info,
     ensure_acme, setup_cron_renew, DNS_PROVIDERS,
 )
+from nginx_release import get_version_status
 from monitor import get_monitor_data
 
 # ============ 配置 ============
@@ -465,6 +466,17 @@ def change_language():
 @login_required
 def api_nginx_status():
     return jsonify(get_nginx_status())
+
+
+@app.route('/api/nginx/version')
+@login_required
+def api_nginx_version():
+    """当前 nginx 版本 vs nginx.org 官方最新稳定版
+
+    ?refresh=1 强制刷新（忽略缓存），用于手动「检查更新」
+    """
+    force = request.args.get('refresh') in ('1', 'true', 'yes')
+    return jsonify(get_version_status(force=force))
 
 
 @app.route('/api/monitor')
