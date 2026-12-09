@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="{{ current_language() }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ t('wall.title') }} · ywsj-nginx-manager</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/wall.css') }}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>">
+</head>
+<body class="wall-body">
+<div class="wall" id="wall">
+
+  <header class="w-header">
+    <div class="brand">
+      <div class="brand-mark">◈</div>
+      <div class="brand-text">
+        <h1>{{ t('wall.title') }}</h1>
+        <p>ywsj-nginx-manager <span class="sep">/</span> <span id="w-version">{{ version }}</span></p>
+      </div>
+    </div>
+    <div class="h-right">
+      <span class="pill" id="w-nginx"><i class="dot"></i><b>--</b></span>
+      <span class="pill live-pill"><i class="dot pulse"></i>{{ t('wall.live') }}</span>
+      <span class="clock" id="w-clock">--:--:--</span>
+      <button class="h-btn" id="btn-theme" title="Theme">◐</button>
+      <button class="h-btn" id="btn-lang" title="Language">{{ 'EN' if current_language() == 'zh' else '中' }}</button>
+      <button class="h-btn" id="btn-fs" title="Fullscreen">⛶</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi">
+      <span class="kpi-label">{{ t('wall.kpi_requests') }}</span>
+      <span class="kpi-value" id="k-req">0</span>
+      <span class="kpi-sub" id="k-req-sub">--</span>
+    </div>
+    <div class="kpi accent">
+      <span class="kpi-label">{{ t('wall.kpi_qps') }}</span>
+      <span class="kpi-value" id="k-qps">0</span>
+      <span class="kpi-sub" id="k-qps-sub">--</span>
+    </div>
+    <div class="kpi danger">
+      <span class="kpi-label">{{ t('wall.kpi_bad') }}</span>
+      <span class="kpi-value" id="k-bad">0</span>
+      <span class="kpi-sub" id="k-bad-sub">--</span>
+    </div>
+    <div class="kpi violet">
+      <span class="kpi-label">{{ t('wall.kpi_countries') }}</span>
+      <span class="kpi-value" id="k-geo">0</span>
+      <span class="kpi-sub" id="k-geo-sub">--</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">{{ t('wall.kpi_ips') }}</span>
+      <span class="kpi-value" id="k-ips">0</span>
+      <span class="kpi-sub" id="k-ips-sub">--</span>
+    </div>
+  </section>
+
+  <section class="row row-2">
+    <div class="card">
+      <div class="card-h">
+        <h2>{{ t('wall.trend_title') }}</h2>
+        <div class="legend">
+          <span><i class="lg lg-req"></i>{{ t('wall.trend_req') }}</span>
+          <span><i class="lg lg-bad"></i>{{ t('wall.trend_bad') }}</span>
+        </div>
+      </div>
+      <div class="chart" id="trend-chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>{{ t('wall.status_title') }}</h2></div>
+      <div class="donut-wrap">
+        <svg id="donut" viewBox="0 0 140 140"></svg>
+        <ul class="donut-legend" id="status-legend"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="row row-3">
+    <div class="card">
+      <div class="card-h"><h2>{{ t('wall.geo_title') }}</h2><span class="hint" id="geo-hint"></span></div>
+      <div class="treemap" id="geo-map"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>{{ t('wall.ref_title') }}</h2></div>
+      <ul class="rank" id="ref-list"></ul>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>{{ t('wall.ips_title') }}</h2></div>
+      <ul class="rank ip-rank" id="ip-list"></ul>
+    </div>
+  </section>
+
+  <section class="row row-4">
+    <div class="card attack-card">
+      <div class="card-h">
+        <h2>{{ t('wall.attack_title') }}</h2>
+        <span class="attack-total"><b id="atk-total">0</b><em id="atk-rate">0%</em></span>
+      </div>
+      <div class="attack-body">
+        <div class="atk-types">
+          <div class="sub-h">{{ t('wall.attack_types') }}</div>
+          <ul class="bars" id="atk-types"></ul>
+        </div>
+        <div class="atk-list">
+          <div class="sub-h">{{ t('wall.attack_ips') }}</div>
+          <ul class="mini" id="atk-ips"></ul>
+        </div>
+        <div class="atk-list">
+          <div class="sub-h">{{ t('wall.attack_paths') }}</div>
+          <ul class="mini mono" id="atk-paths"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="card stream-card">
+      <div class="card-h"><h2>{{ t('wall.stream_title') }}</h2><span class="hint" id="stream-hint"></span></div>
+      <ul class="stream" id="stream"></ul>
+    </div>
+  </section>
+
+  <footer class="w-footer">
+    <div class="res" id="res-gauges"></div>
+    <div class="certs">
+      <span class="sub-h">{{ t('wall.cert_title') }}</span>
+      <div class="cert-chips" id="cert-chips"></div>
+    </div>
+    <div class="foot-meta">
+      <span id="w-latency">--</span>
+      <span class="sep">·</span>
+      <span>{{ t('wall.updated') }} <b id="w-updated">--</b></span>
+    </div>
+  </footer>
+</div>
+
+<script>
+window.WALL_I18N = {
+  type: {
+    {%- for code in ['http4xx','http5xx','sensitive','wp','dbadmin','framework','sqli','traversal','xss','rce','script','scan'] %}
+    {{ code|tojson }}: {{ t('wall.type.' ~ code)|tojson }}{% if not loop.last %},{% endif %}
+    {%- endfor %}
+  },
+  labels: {
+    direct: {{ t('wall.direct')|tojson }},
+    unknown: {{ t('wall.geo_unknown')|tojson }},
+    noData: {{ t('wall.no_data')|tojson }},
+    certDays: {{ t('wall.cert_days')|tojson }},
+    certExpired: {{ t('wall.cert_expired')|tojson }},
+    running: {{ t('wall.status_running')|tojson }},
+    stopped: {{ t('wall.status_stopped')|tojson }},
+    regions: {{ t('wall.regions')|tojson }},
+    known: {{ t('wall.known')|tojson }},
+    single: {{ t('wall.kpi_ips')|tojson }}
+  },
+  lang: {{ current_language()|tojson }},
+  version: {{ version|tojson }}
+};
+</script>
+<script src="{{ url_for('static', filename='js/wall.js') }}"></script>
+</body>
+</html>

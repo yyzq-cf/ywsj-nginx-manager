@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 NGINX_CONF_DIR = "/etc/nginx/conf.d"
 NGINX_SSL_DIR = "/etc/nginx/ssl"
-NGINX_LOG_DIR = "/var/log/nginx"
+NGINX_LOG_DIR = os.environ.get("NGINX_LOG_DIR", "/var/log/nginx")
 NGINX_BIN = "sudo /usr/sbin/nginx"
 
 # IP 地区查询 (ip2region 离线库)

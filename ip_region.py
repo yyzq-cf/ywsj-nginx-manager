@@ -67,6 +67,7 @@ def ip_region(ip):
 
 # 简单缓存 (最多 512 条, 防止重复查询)
 _cache = {}
+_country_cache = {}
 _CACHE_MAX = 512
 
 
@@ -79,3 +80,25 @@ def ip_region_cached(ip):
     if len(_cache) < _CACHE_MAX:
         _cache[ip] = r
     return r
+
+
+def ip_country(ip):
+    """只返回国家字段（兼容 'United States' 这类带空格的国名）"""
+    if not ip or ':' in ip:
+        return ''
+    if ip in _country_cache:
+        return _country_cache[ip]
+    country = ''
+    try:
+        searcher = _get_searcher()
+        if searcher is not None:
+            region = searcher.search(ip) or ''
+            parts = [p.strip() for p in region.split('|')]
+            c = parts[0] if parts else ''
+            if c not in ('0', 'Reserved', ''):
+                country = c
+    except Exception:  # noqa: BLE001
+        country = ''
+    if len(_country_cache) < _CACHE_MAX:
+        _country_cache[ip] = country
+    return country

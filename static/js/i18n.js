@@ -35,6 +35,12 @@ const I18N_TRANSLATIONS = {
         'logs.cleanup_done': '✅ 清理完成：释放 {freed}，删除 {deleted} 个归档，裁剪 {trimmed} 个日志',
         'logs.retention_invalid': '保留天数需在 1-365 之间',
         'logs.max_size_invalid': '单文件上限需在 4-4096 MB 之间',
+        'wall.link_none': '尚未生成，当前仅登录用户可访问',
+        'wall.link_active': '链接已生效（只读，可随时吊销）',
+        'wall.link_created': '✅ 已生成新链接，旧链接立即失效',
+        'wall.link_revoked': '✅ 链接已吊销',
+        'wall.link_copied': '✅ 链接已复制到剪贴板',
+        'wall.link_revoke_confirm': '吊销后电视端将无法访问大屏，确定继续？',
     },
     en: {
         'common.success': 'Success',
@@ -68,6 +74,12 @@ const I18N_TRANSLATIONS = {
         'logs.cleanup_done': '✅ Cleanup done: {freed} freed, {deleted} archives deleted, {trimmed} logs trimmed',
         'logs.retention_invalid': 'Retention must be between 1 and 365 days',
         'logs.max_size_invalid': 'Max file size must be between 4 and 4096 MB',
+        'wall.link_none': 'Not generated — login required',
+        'wall.link_active': 'Active (read-only, revocable)',
+        'wall.link_created': '✅ New link generated, old one revoked',
+        'wall.link_revoked': '✅ Link revoked',
+        'wall.link_copied': '✅ Link copied to clipboard',
+        'wall.link_revoke_confirm': 'The TV will lose access to the wall. Continue?',
     },
 };
 

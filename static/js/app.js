@@ -51,6 +51,7 @@ function showSettings() {
     document.getElementById('settingsModal').classList.add('active');
     loadUsername();
     loadLogCleanupSettings();
+    loadWallToken();
 }
 
 // ============ Toast 通知 ============
@@ -415,4 +416,78 @@ function openLogCleanupTab() {
     showSettings();
     const tabBtn = document.querySelector('.tab[onclick*="tab-logs"]');
     if (tabBtn) switchTab('tab-logs', tabBtn);
+}
+
+// ============ 数据大屏免登录 token ============
+function wallLinkUrl(token) {
+    if (!token) return '';
+    const base = `${location.protocol}//${location.host}/wall`;
+    return `${base}?token=${encodeURIComponent(token)}`;
+}
+
+function renderWallToken(data) {
+    const input = document.getElementById('wallTokInput');
+    const state = document.getElementById('wallTokState');
+    if (!input || !state) return;
+    const on = !!(data && data.enabled);
+    input.value = on ? wallLinkUrl(data.token) : '';
+    input.placeholder = on ? '' : i18n.t('wall.link_none');
+    state.textContent = on ? i18n.t('wall.link_active') : i18n.t('wall.link_none');
+    state.className = 'wall-tok-state ' + (on ? 'on' : '');
+}
+
+function loadWallToken() {
+    fetch('/api/wall/token', { credentials: 'same-origin' })
+        .then(r => r.ok ? r.json() : { enabled: false })
+        .then(renderWallToken)
+        .catch(() => { });
+}
+
+function genWallToken() {
+    const msg = document.getElementById('wallTokMsg');
+    fetch('/api/wall/token', { method: 'POST', credentials: 'same-origin' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                renderWallToken({ enabled: true, token: data.token });
+                if (msg) { msg.textContent = i18n.t('wall.link_created'); msg.className = 'form-msg success'; }
+                showToast(i18n.t('wall.link_created'), 'success');
+            } else {
+                showToast((data.error || i18n.t('common.error')), 'error');
+            }
+        })
+        .catch(err => showToast('Error: ' + err, 'error'));
+}
+
+function revokeWallToken() {
+    if (!confirm(i18n.t('wall.link_revoke_confirm'))) return;
+    const msg = document.getElementById('wallTokMsg');
+    fetch('/api/wall/token', { method: 'DELETE', credentials: 'same-origin' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                renderWallToken({ enabled: false });
+                if (msg) { msg.textContent = i18n.t('wall.link_revoked'); msg.className = 'form-msg success'; }
+                showToast(i18n.t('wall.link_revoked'), 'success');
+            }
+        })
+        .catch(err => showToast('Error: ' + err, 'error'));
+}
+
+function copyWallToken() {
+    const input = document.getElementById('wallTokInput');
+    if (!input || !input.value) {
+        showToast(i18n.t('wall.link_none'), 'info');
+        return;
+    }
+    const done = () => showToast(i18n.t('wall.link_copied'), 'success');
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(input.value).then(done).catch(() => {
+            input.select(); document.execCommand('copy'); done();
+        });
+    } else {
+        input.select();
+        document.execCommand('copy');
+        done();
+    }
 }

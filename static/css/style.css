@@ -809,3 +809,26 @@ body {
     color: var(--accent);
     font-weight: 600;
 }
+
+/* ============ 数据大屏 token 面板 ============ */
+.wall-tok-box {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+.wall-tok-state { font-size: 0.82rem; color: var(--muted); }
+.wall-tok-state.on { color: var(--success); }
+.wall-tok-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wall-tok-row .form-input {
+    flex: 1;
+    min-width: 190px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.76rem;
+    margin: 0;
+}
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

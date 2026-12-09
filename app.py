@@ -9,6 +9,8 @@ import threading
 import time
 import io
 import base64
+import hmac
+import secrets
 from datetime import datetime, timedelta
 from functools import wraps
 from pathlib import Path
@@ -36,6 +38,7 @@ from ssl_manager import (
 from nginx_release import get_version_status
 from monitor import get_monitor_data
 import log_manager
+import wall
 
 # ============ 配置 ============
 APP_VERSION = os.environ.get('APP_VERSION', 'dev')
@@ -1076,6 +1079,55 @@ def api_logs_cleanup_run():
         'retention_days': res['retention_days'],
         'max_mb': res['max_mb'],
     })
+
+
+# ============ 数据大屏（访问来源 / 恶意请求） ============
+def _wall_token():
+    return get_setting('wall_token', '')
+
+
+def wall_authorized():
+    """登录态 或 大屏只读 token 均可访问大屏数据"""
+    if session.get('user_id') or session.get('authenticated'):
+        return True
+    tok = request.args.get('token') or request.headers.get('X-Wall-Token') or ''
+    saved = _wall_token()
+    return bool(tok and saved and hmac.compare_digest(tok, saved))
+
+
+@app.route('/wall')
+def wall_page():
+    if not wall_authorized():
+        return redirect(url_for('login'))
+    return render_template('wall.html', version=APP_VERSION)
+
+
+@app.route('/api/wall')
+def api_wall():
+    if not wall_authorized():
+        return jsonify({'error': 'unauthorized'}), 401
+    try:
+        data = wall.snapshot()
+    except Exception as e:  # noqa: BLE001
+        logger.exception('wall snapshot failed')
+        return jsonify({'error': str(e)}), 500
+    data['version'] = APP_VERSION
+    return jsonify(data)
+
+
+@app.route('/api/wall/token', methods=['GET', 'POST', 'DELETE'])
+@login_required
+def api_wall_token():
+    """大屏免登录链接的查看 / 生成 / 吊销"""
+    if request.method == 'GET':
+        tok = _wall_token()
+        return jsonify({'enabled': bool(tok), 'token': tok})
+    if request.method == 'POST':
+        tok = secrets.token_urlsafe(18)
+        set_setting('wall_token', tok)
+        return jsonify({'success': True, 'token': tok})
+    set_setting('wall_token', '')
+    return jsonify({'success': True, 'enabled': False})
 
 
 # ============ API: 账户设置（用户名+密码+邮箱） ============

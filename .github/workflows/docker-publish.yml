@@ -9,6 +9,8 @@ on:
       - 'ssl_manager.py'
       - 'log_manager.py'
       - 'monitor.py'
+      - 'wall.py'
+      - 'ip_region.py'
       - 'nginx_release.py'
       - 'i18n/**'
       - 'templates/**'

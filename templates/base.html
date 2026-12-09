@@ -45,6 +45,10 @@
                     <i class="fas fa-file-lines"></i>
                     <span>{{ t('nav.logs') }}</span>
                 </a>
+                <a href="/wall" target="_blank" rel="noopener" class="nav-item {% if request.endpoint == 'wall_page' %}active{% endif %}">
+                    <i class="fas fa-tv"></i>
+                    <span>{{ t('nav.screen') }}</span>
+                </a>
             </nav>
             <div class="sidebar-footer">
                 <span class="version-badge">v{{ version.lstrip('v') }}</span>
@@ -110,6 +114,7 @@
                     <button class="tab" onclick="switchTab('tab-2fa', this)">🔐 2FA</button>
                     <button class="tab" onclick="switchTab('tab-monitor', this)">📊 {{ t('settings.tab_monitor') }}</button>
                     <button class="tab" onclick="switchTab('tab-logs', this)">{{ t('logs.cleanup_tab') }}</button>
+                    <button class="tab" onclick="switchTab('tab-wall', this)">{{ t('wall.tab') }}</button>
                     <button class="tab" onclick="switchTab('tab-about', this)">{{ t('settings.tab_about') }}</button>
                 </div>
                 <div class="tab-content active" id="tab-account">
@@ -247,6 +252,28 @@
                             <button class="btn btn-ghost" onclick="runLogCleanup()"><i class="fas fa-broom"></i> {{ t('logs.run_cleanup') }}</button>
                         </div>
                         <div id="logCleanupMsg" class="form-msg"></div>
+                    </div>
+                </div>
+                <div class="tab-content" id="tab-wall">
+                    <div class="form-section">
+                        <h4>{{ t('wall.link_title') }}</h4>
+                        <p class="hint" style="margin-top:0">{{ t('wall.link_desc') }}</p>
+
+                        <div id="wallTokBox" class="wall-tok-box">
+                            <span class="wall-tok-state" id="wallTokState">{{ t('wall.link_none') }}</span>
+                            <div class="wall-tok-row">
+                                <input type="text" id="wallTokInput" class="form-input mono" readonly placeholder="—">
+                                <button type="button" class="btn btn-ghost btn-xs" onclick="copyWallToken()">{{ t('wall.link_copy') }}</button>
+                                <a id="wallTokOpen" class="btn btn-ghost btn-xs" href="/wall" target="_blank" rel="noopener">{{ t('wall.link_open') }}</a>
+                            </div>
+                        </div>
+
+                        <div class="btn-row" style="margin-top:12px">
+                            <button type="button" class="btn btn-primary" onclick="genWallToken()">{{ t('wall.link_generate') }}</button>
+                            <button type="button" class="btn btn-danger" onclick="revokeWallToken()">{{ t('wall.link_revoke') }}</button>
+                            <a class="btn btn-ghost" href="/wall" target="_blank" rel="noopener">🖥️ {{ t('wall.link_open') }}</a>
+                        </div>
+                        <div id="wallTokMsg" class="form-msg"></div>
                     </div>
                 </div>
                 <div class="tab-content" id="tab-about">
