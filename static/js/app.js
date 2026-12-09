@@ -23,7 +23,17 @@ function toggleTheme() {
 
 // ============ 侧边栏 ============
 function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('open');
+    var sb = document.getElementById('sidebar');
+    // 移动端：抽屉式开合
+    if (window.innerWidth <= 768) {
+        sb.classList.toggle('open');
+        return;
+    }
+    // 桌面端：收起成只剩 Logo 的窄栏
+    var collapsed = document.documentElement.classList.toggle('nav-collapsed');
+    try { localStorage.setItem('navCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+    var btn = document.querySelector('.mobile-menu-btn');
+    if (btn) btn.title = collapsed ? '展开菜单' : '收起菜单';
 }
 
 // ============ 模态框 ============

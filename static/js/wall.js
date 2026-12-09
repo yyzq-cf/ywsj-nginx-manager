@@ -249,10 +249,41 @@
       html += '<li class="' + (danger ? 'danger' : '') + '">' +
         '<span class="bar" style="width:' + Math.max(4, (r.count / max) * 100) + '%"></span>' +
         '<span class="n">' + (i + 1) + '</span>' +
-        '<span class="k" title="' + esc(name) + '">' + esc(name) + '</span>' + tag +
+        '<span class="k" title="' + esc(r.key + (name !== r.key ? ' · ' + name : '')) + '">' + esc(name) + '</span>' + tag +
         '<span class="v">' + fmt(r.count) + '</span></li>';
     });
     el.innerHTML = html;
+  }
+
+  /* ---------- 来源渠道中文名 ---------- */
+  var REF_ZH = {
+    'www.bing.com': '必应', 'cn.bing.com': '必应', 'bing.com': '必应',
+    'www.google.com': '谷歌', 'google.com': '谷歌', 'www.google.com.hk': '谷歌',
+    'www.baidu.com': '百度', 'baidu.com': '百度', 'm.baidu.com': '百度',
+    't.co': 'X (Twitter)', 'x.com': 'X (Twitter)', 'twitter.com': 'X (Twitter)',
+    'www.facebook.com': 'Facebook', 'm.facebook.com': 'Facebook', 'l.facebook.com': 'Facebook',
+    'github.com': 'GitHub', 'www.github.com': 'GitHub',
+    'www.youtube.com': 'YouTube', 'm.youtube.com': 'YouTube', 'youtu.be': 'YouTube',
+    'www.zhihu.com': '知乎', 'zhuanlan.zhihu.com': '知乎',
+    'weibo.com': '微博', 'm.weibo.cn': '微博', 't.cn': '微博',
+    'www.so.com': '360 搜索', 'so.com': '360 搜索',
+    'www.sogou.com': '搜狗搜索', 'sogou.com': '搜狗搜索',
+    'duckduckgo.com': 'DuckDuckGo', 'html.duckduckgo.com': 'DuckDuckGo',
+    'yandex.ru': 'Yandex', 'yandex.com': 'Yandex', 'www.yandex.com': 'Yandex',
+    'search.brave.com': 'Brave 搜索', 'www.ecosia.org': 'Ecosia',
+    'www.reddit.com': 'Reddit', 'www.linkedin.com': '领英',
+    'www.tiktok.com': 'TikTok', 'www.instagram.com': 'Instagram',
+    'telegram.org': 'Telegram', 'web.telegram.org': 'Telegram', 't.me': 'Telegram',
+    'news.ycombinator.com': 'Hacker News',
+    'dh.yyzq.cf': '导航站 dh.yyzq.cf',
+    'ywsj365.com': '主站 ywsj365.com', 'www.ywsj365.com': '主站 ywsj365.com',
+    'duan.yyzq.cf': '短链 duan.yyzq.cf', 'dh.ywsj365.com': 'NAS 导航 dh.ywsj365.com'
+  };
+
+  function refName(key) {
+    if (!key || key === '(direct)') return L.direct || '直接访问';
+    var k = String(key).toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    return REF_ZH[k] || key;
   }
 
   /* ---------- 恶意请求 ---------- */
@@ -372,7 +403,7 @@
     renderDonut(d.status_dist || {});
     renderGeo(d.geo || {}, kpi);
     renderRank($('#ref-list'), d.referers, {
-      mapKey: function (r) { return r.key === '(direct)' ? (L.direct || 'Direct') : r.key; }
+      mapKey: function (r) { return refName(r.key); }
     });
     renderRank($('#ip-list'), d.top_ips, { badKey: 'bad', tag: 'region' });
     renderAttack(d.malicious || {}, kpi);

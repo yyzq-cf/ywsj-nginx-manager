@@ -832,3 +832,49 @@ body {
     margin: 0;
 }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* ============ 侧边栏收起（桌面端：只剩 Logo） ============ */
+@media (min-width: 769px) {
+    .main-content { transition: margin-left var(--transition); }
+    .mobile-menu-btn {
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 1.05rem;
+        cursor: pointer;
+        margin-right: 10px;
+        transition: var(--transition);
+    }
+    .mobile-menu-btn:hover { background: var(--accent-light); color: var(--accent); }
+
+    html.nav-collapsed .sidebar { width: 76px; overflow: hidden; }
+    html.nav-collapsed .main-content { margin-left: 76px; }
+    html.nav-collapsed .sidebar-header { justify-content: center; padding: 0; }
+    html.nav-collapsed .sidebar-toggle { display: none; }
+    html.nav-collapsed .logo span { display: none; }
+    html.nav-collapsed .logo i { font-size: 1.75rem; }
+    html.nav-collapsed .sidebar-nav,
+    html.nav-collapsed .sidebar-footer { opacity: 0; pointer-events: none; }
+    html.nav-collapsed .mobile-menu-btn { display: inline-flex; }
+
+    /* 鼠标移到窄栏上临时展开查看菜单 */
+    html.nav-collapsed .sidebar { transition: width var(--transition), box-shadow var(--transition); }
+    html.nav-collapsed .sidebar:hover {
+        width: var(--sidebar-w);
+        box-shadow: 8px 0 32px rgba(0, 0, 0, 0.18);
+    }
+    html.nav-collapsed .sidebar:hover .sidebar-header { justify-content: space-between; padding: 0 20px; }
+    html.nav-collapsed .sidebar:hover .sidebar-toggle { display: flex; }
+    html.nav-collapsed .sidebar:hover .logo span { display: inline; }
+    html.nav-collapsed .sidebar:hover .sidebar-nav,
+    html.nav-collapsed .sidebar:hover .sidebar-footer { opacity: 1; pointer-events: auto; }
+
+    html.nav-collapsed .sidebar-nav,
+    html.nav-collapsed .sidebar-footer { transition: opacity 0.18s ease; }
+}
+

@@ -1,6 +1,7 @@
 """IP 地区查询模块 — 使用 ip2region 离线库 (无外部API调用)"""
 import os
 import threading
+from geo_zh import tr_country, tr_region
 
 # lazy singleton
 _searcher = None
@@ -46,21 +47,10 @@ def ip_region(ip):
         parts = [p.strip() for p in region.split('|')]
         # parts: [国家, 省, 市, ISP, 代码]
         country = parts[0] if len(parts) > 0 else ''
-        province = parts[1] if len(parts) > 1 else ''
-        city = parts[2] if len(parts) > 2 else ''
-        isp = parts[3] if len(parts) > 3 else ''
-
-        # 组装简短地区
         if country in ('0', 'Reserved', ''):
             return '内网/保留地址'
-        text = country
-        if province and province not in ('0', country):
-            text += ' ' + province
-        if city and city not in ('0', province, country):
-            text += ' ' + city
-        if isp and isp not in ('0',):
-            text += ' ' + isp
-        return text.strip()
+        # 统一输出中文：国家/省州/城市查表翻译，运营商略去（多为英文品牌名）
+        return tr_region(parts, keep_isp=False) or '其他地区'
     except Exception:
         return ''
 
@@ -99,6 +89,7 @@ def ip_country(ip):
                 country = c
     except Exception:  # noqa: BLE001
         country = ''
+    country = tr_country(country) or '其他'
     if len(_country_cache) < _CACHE_MAX:
         _country_cache[ip] = country
     return country

@@ -11,6 +11,7 @@ on:
       - 'monitor.py'
       - 'wall.py'
       - 'ip_region.py'
+      - 'geo_zh.py'
       - 'nginx_release.py'
       - 'i18n/**'
       - 'templates/**'
