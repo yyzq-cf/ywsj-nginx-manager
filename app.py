@@ -35,6 +35,7 @@ from ssl_manager import (
 )
 from nginx_release import get_version_status
 from monitor import get_monitor_data
+import log_manager
 
 # ============ 配置 ============
 APP_VERSION = os.environ.get('APP_VERSION', 'dev')
@@ -43,6 +44,8 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'ywsj-nginx-manager-change-me')
 app.permanent_session_lifetime = timedelta(days=7)
 app.config['SQLITE_DB'] = '/data/nginx_manager.db'
+log_manager.DB_PATH = app.config['SQLITE_DB']
+log_manager.LOG_DIR = NGINX_LOG_DIR
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB
 
 # 日志
@@ -438,7 +441,8 @@ def logs_page():
     lines = int(request.args.get('lines', 100))
     access_logs = parse_access_log(lines=lines)
     stats = get_log_stats()
-    return render_template('logs.html', access_logs=access_logs, stats=stats, lines=lines)
+    return render_template('logs.html', access_logs=access_logs, stats=stats, lines=lines,
+                           log_settings=log_manager.get_settings(), log_usage=log_manager.usage())
 
 
 # ============ API: 语言切换 ============
@@ -1022,6 +1026,56 @@ def api_logs_access():
 def api_logs_stats():
     stats = get_log_stats()
     return jsonify(stats)
+
+
+# ============ API: 日志自动清理 ============
+@app.route('/api/logs/cleanup/settings', methods=['GET', 'POST'])
+@login_required
+def api_logs_cleanup_settings():
+    """日志清理策略（保留天数 / 单文件上限 / 是否启用）"""
+    if request.method == 'GET':
+        s = log_manager.get_settings()
+        return jsonify({**s, 'usage': log_manager.usage()})
+
+    data = request.get_json() or {}
+    try:
+        days = int(data.get('retention_days', 7))
+        max_mb = int(data.get('max_mb', 200))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Invalid number'}), 400
+    if not (1 <= days <= 365):
+        return jsonify({'success': False, 'error': 'retention_days must be 1-365'}), 400
+    if not (4 <= max_mb <= 4096):
+        return jsonify({'success': False, 'error': 'max_mb must be 4-4096'}), 400
+    enabled = bool(data.get('enabled', True))
+
+    set_setting('log_cleanup_enabled', '1' if enabled else '0')
+    set_setting('log_retention_days', str(days))
+    set_setting('log_max_mb', str(max_mb))
+    return jsonify({'success': True, 'enabled': enabled, 'retention_days': days,
+                    'max_mb': max_mb, 'usage': log_manager.usage()})
+
+
+@app.route('/api/logs/cleanup/run', methods=['POST'])
+@login_required
+def api_logs_cleanup_run():
+    """立即按当前策略清理一次"""
+    s = log_manager.get_settings()
+    try:
+        res = log_manager.cleanup(s['retention_days'], s['max_mb'])
+    except Exception as e:  # noqa: BLE001
+        logger.exception('log cleanup failed')
+        return jsonify({'success': False, 'error': str(e)}), 500
+    return jsonify({
+        'success': True,
+        'rotated': len(res['rotated']),
+        'trimmed': len(res['trimmed']),
+        'deleted': len(res['deleted']),
+        'freed_bytes': res['freed_bytes'],
+        'usage': res['after'],
+        'retention_days': res['retention_days'],
+        'max_mb': res['max_mb'],
+    })
 
 
 # ============ API: 账户设置（用户名+密码+邮箱） ============

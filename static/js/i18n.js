@@ -29,6 +29,12 @@ const I18N_TRANSLATIONS = {
         'settings.monitor_preview': '🟣 0-{warn}% 正常 · 🟠 {warn}-{danger}% 警告 · 🔴 {danger}-100% 危险',
         'settings.monitor_invalid': '阈值无效: 需满足 1 ≤ 警告 < 危险 ≤ 100',
         'settings.monitor_saved': '✅ 阈值已保存，仪表盘已生效',
+        'logs.cleanup_saved': '✅ 已保存：保留最近 {days} 天，单文件上限 {mb} MB',
+        'logs.cleanup_saved_toast': '✅ 保留策略已更新为 {days} 天',
+        'logs.cleanup_confirm': '将按当前策略删除超期日志并归档超大文件，确定继续？',
+        'logs.cleanup_done': '✅ 清理完成：释放 {freed}，删除 {deleted} 个归档，裁剪 {trimmed} 个日志',
+        'logs.retention_invalid': '保留天数需在 1-365 之间',
+        'logs.max_size_invalid': '单文件上限需在 4-4096 MB 之间',
     },
     en: {
         'common.success': 'Success',
@@ -56,6 +62,12 @@ const I18N_TRANSLATIONS = {
         'settings.monitor_preview': '🟣 0-{warn}% Normal · 🟠 {warn}-{danger}% Warning · 🔴 {danger}-100% Danger',
         'settings.monitor_invalid': 'Invalid thresholds: must satisfy 1 ≤ warn < danger ≤ 100',
         'settings.monitor_saved': '✅ Thresholds saved, dashboard updated',
+        'logs.cleanup_saved': '✅ Saved: keep last {days} days, max {mb} MB per file',
+        'logs.cleanup_saved_toast': '✅ Retention updated to {days} days',
+        'logs.cleanup_confirm': 'This deletes expired logs and archives oversized files per current policy. Continue?',
+        'logs.cleanup_done': '✅ Cleanup done: {freed} freed, {deleted} archives deleted, {trimmed} logs trimmed',
+        'logs.retention_invalid': 'Retention must be between 1 and 365 days',
+        'logs.max_size_invalid': 'Max file size must be between 4 and 4096 MB',
     },
 };
 

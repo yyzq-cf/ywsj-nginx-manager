@@ -12,6 +12,7 @@
             <option value="500" {% if lines == 500 %}selected{% endif %}>500</option>
         </select>
         <button class="btn btn-ghost" onclick="location.reload()"><i class="fas fa-rotate"></i> {{ t('logs.refresh') }}</button>
+        <button class="btn btn-ghost" onclick="openLogCleanupTab()"><i class="fas fa-broom"></i> {{ t('logs.open_settings') }}</button>
     </div>
 </div>
 
@@ -28,6 +29,18 @@
     <div class="card stat-mini">
         <div class="card-label">{{ t('logs.total_requests') }}</div>
         <div class="card-value">{{ stats.total if stats else 0 }}</div>
+    </div>
+    <div class="card stat-mini">
+        <div class="card-label">{{ t('logs.usage_main') }}</div>
+        <div class="card-value">{{ log_usage.main_human }}</div>
+    </div>
+    <div class="card stat-mini">
+        <div class="card-label">{{ t('logs.usage_archive') }}</div>
+        <div class="card-value">{{ log_usage.archive_human }}</div>
+    </div>
+    <div class="card stat-mini">
+        <div class="card-label">{{ t('logs.retention_days') }}</div>
+        <div class="card-value">{{ log_settings.retention_days }} <span style="font-size:.85rem;font-weight:400;color:var(--muted)">{{ t('logs.days_unit') }}</span></div>
     </div>
 </div>
 

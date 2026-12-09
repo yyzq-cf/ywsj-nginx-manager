@@ -50,6 +50,7 @@ function switchTab(tabId, btn) {
 function showSettings() {
     document.getElementById('settingsModal').classList.add('active');
     loadUsername();
+    loadLogCleanupSettings();
 }
 
 // ============ Toast 通知 ============
@@ -307,4 +308,111 @@ function saveMonitorSettings() {
     }).catch(err => {
         msgEl.innerHTML = `<span style="color:var(--error)">Error: ${err}</span>`;
     });
+}
+
+// ============ 日志自动清理 ============
+function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GB';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+    return n + ' B';
+}
+
+function renderLogUsage(u) {
+    if (!u) return;
+    const m = document.getElementById('usageMain');
+    const a = document.getElementById('usageArchive');
+    if (m) m.textContent = fmtBytes(u.main_bytes);
+    if (a) a.textContent = fmtBytes(u.archive_bytes);
+}
+
+function loadLogCleanupSettings() {
+    if (!document.getElementById('tab-logs')) return;
+    fetch('/api/logs/cleanup/settings')
+        .then(r => r.json())
+        .then(d => {
+            document.getElementById('logCleanupEnabled').checked = !!d.enabled;
+            document.getElementById('logRetentionDays').value = d.retention_days;
+            document.getElementById('logMaxMb').value = d.max_mb;
+            renderLogUsage(d.usage);
+            syncQuickPills(d.retention_days);
+            applyCleanupEnabled(!!d.enabled);
+        }).catch(() => {});
+}
+
+function syncQuickPills(days) {
+    document.querySelectorAll('#tab-logs .quick-days .btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.days, 10) === Number(days));
+    });
+}
+
+function applyCleanupEnabled(on) {
+    const fs = document.getElementById('logCfgFields');
+    if (fs) fs.disabled = !on;
+}
+
+function setRetention(days) {
+    document.getElementById('logRetentionDays').value = days;
+    syncQuickPills(days);
+}
+
+function saveLogCleanupSettings() {
+    const days = parseInt(document.getElementById('logRetentionDays').value, 10);
+    const maxMb = parseInt(document.getElementById('logMaxMb').value, 10);
+    const enabled = document.getElementById('logCleanupEnabled').checked;
+    const msgEl = document.getElementById('logCleanupMsg');
+
+    if (isNaN(days) || days < 1 || days > 365) {
+        msgEl.innerHTML = `<span style="color:var(--error)">${i18n.t('logs.retention_invalid')}</span>`;
+        return;
+    }
+    if (isNaN(maxMb) || maxMb < 4 || maxMb > 4096) {
+        msgEl.innerHTML = `<span style="color:var(--error)">${i18n.t('logs.max_size_invalid')}</span>`;
+        return;
+    }
+
+    fetch('/api/logs/cleanup/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled, retention_days: days, max_mb: maxMb }),
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            msgEl.innerHTML = `<span style="color:var(--success)">${i18n.t('logs.cleanup_saved', { days, mb: maxMb })}</span>`;
+            renderLogUsage(data.usage);
+            showToast(i18n.t('logs.cleanup_saved_toast', { days }), 'success');
+            setTimeout(() => { msgEl.innerHTML = ''; }, 4000);
+        } else {
+            msgEl.innerHTML = `<span style="color:var(--error)">${data.error || i18n.t('common.error')}</span>`;
+        }
+    }).catch(err => {
+        msgEl.innerHTML = `<span style="color:var(--error)">Error: ${err}</span>`;
+    });
+}
+
+function runLogCleanup() {
+    if (!confirm(i18n.t('logs.cleanup_confirm'))) return;
+    const btn = event && event.target ? event.target.closest('button') : null;
+    if (btn) btn.disabled = true;
+    fetch('/api/logs/cleanup/run', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                renderLogUsage(data.usage);
+                showToast(i18n.t('logs.cleanup_done', {
+                    freed: fmtBytes(data.freed_bytes),
+                    deleted: data.deleted,
+                    trimmed: data.trimmed,
+                }), 'success', 5000);
+            } else {
+                showToast((data.error || i18n.t('common.error')), 'error');
+            }
+        }).catch(err => showToast('Error: ' + err, 'error'))
+        .finally(() => { if (btn) btn.disabled = false; });
+}
+
+function openLogCleanupTab() {
+    showSettings();
+    const tabBtn = document.querySelector('.tab[onclick*="tab-logs"]');
+    if (tabBtn) switchTab('tab-logs', tabBtn);
 }

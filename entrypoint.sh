@@ -84,7 +84,16 @@ if [ -x "$ACME_BIN" ]; then
     echo "[entrypoint] acme.sh cron installed"
 fi
 
-# 启动 cron 守护进程 (SSL 自动续期)
+# 日志自动清理: 每小时检查一次, 保留天数/大小上限可在面板「设置 → 日志清理」调整
+PY_BIN=$(command -v python3 || echo /usr/local/bin/python3)
+cat > /etc/cron.d/nginx-log-cleanup <<EOF
+# 每小时第 17 分执行日志轮转与超期清理 (开关与保留天数由 Web 面板控制)
+17 * * * * appuser cd /app && $PY_BIN log_manager.py --auto >/dev/null 2>&1
+EOF
+chmod 644 /etc/cron.d/nginx-log-cleanup
+echo "[entrypoint] log cleanup cron installed"
+
+# 启动 cron 守护进程 (SSL 自动续期 + 日志清理)
 echo "[entrypoint] Starting cron daemon..."
 cron
 
