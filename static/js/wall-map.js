@@ -21,6 +21,8 @@
     }
   };
 
+  var F = { s: 1, ox: 0, oy: 0 };   /* 等比投影：经纬度按同一像素比例缩放，居中，避免非等比拉伸 */
+
   var S = {
     cv: null, ctx: null, w: 0, h: 0, dpr: 1,
     staticCv: null, px: [],
@@ -34,8 +36,14 @@
   function rgba(c, a) { return 'rgba(' + c + ',' + a + ')'; }
 
   /* ---------------- 投影 ---------------- */
+  function computeFit() {
+    F.s = Math.min(S.w / 360, S.h / LAT_SPAN);
+    F.ox = (S.w - 360 * F.s) / 2;
+    F.oy = (S.h - LAT_SPAN * F.s) / 2;
+  }
+
   function proj(lat, lon) {
-    return [(lon + 180) / 360 * S.w, (LAT_TOP - lat) / LAT_SPAN * S.h];
+    return [(lon + 180) * F.s + F.ox, (LAT_TOP - lat) * F.s + F.oy];
   }
 
   /* ---------------- 尺寸 / 静态底图 ---------------- */
@@ -49,6 +57,7 @@
     S.cv.style.width = w + 'px';
     S.cv.style.height = h + 'px';
     S.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    computeFit();
     buildStatic();
   }
 
@@ -75,19 +84,19 @@
 
     /* 点阵陆地 */
     var dots = M.dots || [];
-    var r = Math.max(0.55, Math.min(1.15, S.w / 1400));
+    var r = Math.max(0.55, Math.min(1.15, F.s * 0.30));
     g.fillStyle = c.dot;
     var i, u, v;
     for (i = 0; i < dots.length; i++) {
       u = dots[i][0] / 1000; v = dots[i][1] / 1000;
-      g.fillRect(u * S.w - r, v * S.h - r, r * 2, r * 2);
+      g.fillRect(F.ox + u * 360 * F.s - r, F.oy + v * LAT_SPAN * F.s - r, r * 2, r * 2);
     }
     /* 高光：赤道附近略亮，制造纵深 */
     g.fillStyle = c.dotHi;
     for (i = 0; i < dots.length; i++) {
       u = dots[i][0] / 1000; v = dots[i][1] / 1000;
       if (v > 0.28 && v < 0.42 && (i % 3 === 0)) {
-        g.fillRect(u * S.w - r, v * S.h - r, r * 1.6, r * 1.6);
+        g.fillRect(F.ox + u * 360 * F.s - r, F.oy + v * LAT_SPAN * F.s - r, r * 1.6, r * 1.6);
       }
     }
     S.staticCv = cv;

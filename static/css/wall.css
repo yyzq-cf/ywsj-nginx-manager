@@ -60,9 +60,9 @@ body.wall-body.light {
   height: 100vh;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: 3.4rem 4.6rem minmax(0, .95fr) minmax(0, 2.62fr) minmax(0, .95fr) 2.8rem;
-  gap: .65rem;
-  padding: .7rem .85rem .6rem;
+  grid-template-rows: clamp(1.9rem, 5vh, 3.4rem) clamp(3.4rem, 7.6vh, 4.6rem) minmax(0, .95fr) minmax(0, 2.62fr) minmax(0, .95fr) clamp(1.6rem, 4.2vh, 2.8rem);
+  gap: clamp(.3rem, .62vh, .65rem);
+  padding: clamp(.4rem, .75vh, .7rem) clamp(.5rem, .85vw, .85rem) clamp(.35rem, .6vh, .6rem);
   font-size: clamp(12px, .82vw, 20px);
 }
 
@@ -118,8 +118,8 @@ body.wall-body.light {
 /* ---------- KPI ---------- */
 .kpi {
   position: relative;
-  display: flex; flex-direction: column; justify-content: center; gap: .1rem;
-  padding: .55rem .9rem;
+  display: flex; flex-direction: column; justify-content: center; gap: clamp(.12rem, .3vh, .18rem); min-height: 0;
+  padding: clamp(.3rem, .55vh, .55rem) clamp(.7rem, .9vw, .95rem);
   border-radius: .8rem;
   background: var(--card);
   border: 1px solid var(--card-brd);
@@ -134,21 +134,21 @@ body.wall-body.light {
 .kpi.accent::after { background: linear-gradient(180deg, var(--cyan), transparent); }
 .kpi.danger::after { background: linear-gradient(180deg, var(--bad), transparent); }
 .kpi.violet::after { background: linear-gradient(180deg, var(--violet), transparent); }
-.kpi-label { font-size: .68rem; color: var(--muted); letter-spacing: .06em; }
+.kpi-label { font-size: clamp(.52rem, 1.05vh, .7rem); color: var(--muted); letter-spacing: .07em; }
 .kpi-value {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 1.9rem; font-weight: 700; line-height: 1.1;
+  font-size: clamp(1.05rem, 2.75vh, 1.9rem); font-weight: 700; line-height: 1.12;
   text-shadow: 0 0 18px rgba(34, 211, 238, .35);
 }
 .kpi.danger .kpi-value { color: var(--bad); text-shadow: 0 0 18px rgba(248, 113, 113, .35); }
 .kpi.violet .kpi-value { color: var(--violet); text-shadow: 0 0 18px rgba(167, 139, 250, .35); }
-.kpi-sub { font-size: .64rem; color: var(--muted); }
+.kpi-sub { font-size: clamp(.5rem, .96vh, .66rem); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- 卡片 ---------- */
 .card {
   position: relative;
   display: flex; flex-direction: column; min-height: 0;
-  padding: .55rem .75rem .6rem;
+  padding: clamp(.3rem, .55vh, .55rem) clamp(.5rem, .7vw, .75rem) clamp(.35rem, .6vh, .6rem);
   border-radius: .85rem;
   background: var(--card);
   border: 1px solid var(--card-brd);
@@ -164,7 +164,7 @@ body.wall-body.light {
   margin-bottom: .35rem; flex: 0 0 auto;
 }
 .card-h h2 {
-  margin: 0; font-size: .78rem; font-weight: 600; letter-spacing: .1em; color: var(--txt);
+  margin: 0; font-size: clamp(.62rem, 1.15vh, .78rem); font-weight: 600; letter-spacing: .1em; color: var(--txt);
   display: flex; align-items: center; gap: .45rem;
 }
 .card-h h2::before {
@@ -183,14 +183,16 @@ body.wall-body.light {
 .chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
 
 /* ---------- 环形图 ---------- */
-.donut-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; gap: .8rem; }
-#donut { width: 42%; max-width: 9.5rem; height: auto; aspect-ratio: 1/1; }
+.donut-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; gap: clamp(.5rem, 1vw, 1rem); padding: .1rem 0; }
+#donut { width: auto; height: 100%; max-width: 42%; max-height: 100%; flex: 0 0 auto; aspect-ratio: 1/1; }
 .donut-center { font-family: "JetBrains Mono", monospace; }
-.donut-legend { list-style: none; margin: 0; padding: 0; flex: 1; display: flex; flex-direction: column; gap: .32rem; }
-.donut-legend li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .7rem; color: var(--muted); }
-.donut-legend i { width: .5rem; height: .5rem; border-radius: 2px; margin-right: .4rem; }
-.donut-legend b { font-family: "JetBrains Mono", monospace; color: var(--txt); font-size: .76rem; }
-.donut-legend .pct { color: var(--muted); font-size: .64rem; margin-left: .35rem; }
+.donut-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(.08rem, .42vh, .32rem); line-height: 1.16; }
+.donut-legend li { display: flex; align-items: center; gap: clamp(.3rem, .5vw, .5rem); font-size: clamp(.56rem, 1.05vh, .72rem); color: var(--muted); }
+.donut-legend li > span:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.donut-legend li > span:last-child { flex: 0 0 auto; display: flex; align-items: baseline; justify-content: flex-end; gap: .35rem; min-width: clamp(3.4rem, 5vw, 6rem); }
+.donut-legend i { width: .5rem; height: .5rem; border-radius: 2px; flex: 0 0 auto; }
+.donut-legend b { font-family: "JetBrains Mono", monospace; color: var(--txt); font-size: clamp(.58rem, 1.1vh, .78rem); font-variant-numeric: tabular-nums; }
+.donut-legend .pct { color: var(--muted); font-size: clamp(.5rem, .95vh, .66rem); font-variant-numeric: tabular-nums; }
 
 /* ---------- 世界地图 ---------- */
 .map-card { padding-bottom: .3rem; }
@@ -347,4 +349,13 @@ body.wall-body.light .tm-cell { color: #fff; }
 @media (max-height: 900px) and (min-aspect-ratio: 4/3) {
   .wall { grid-template-rows: 3rem 3.9rem minmax(0, .85fr) minmax(0, 2.9fr) minmax(0, .95fr) 2.4rem; gap: .5rem; }
   .card { padding: .45rem .6rem .45rem; }
+}
+
+/* ---------- 矮视口（笔记本窗口/小屏）重新分配行高，避免图例被压扁 ---------- */
+@media (max-height: 760px) {
+  .wall {
+    grid-template-rows: clamp(1.5rem, 4.2vh, 2.2rem) clamp(3.4rem, 9.6vh, 3.9rem) minmax(0, 1fr) minmax(0, 2.15fr) minmax(0, 1fr) clamp(1.3rem, 3.4vh, 1.8rem);
+  }
+  .donut-legend li { font-size: .5rem; }
+  .kpi-sub, .kpi-label { letter-spacing: .04em; }
 }
