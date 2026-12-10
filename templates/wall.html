@@ -77,17 +77,30 @@
   </section>
 
   <section class="row row-3">
-    <div class="card">
-      <div class="card-h"><h2>{{ t('wall.geo_title') }}</h2><span class="hint" id="geo-hint"></span></div>
-      <div class="treemap" id="geo-map"></div>
+    <div class="card map-card">
+      <div class="card-h">
+        <h2>{{ t('wall.map_title') }}</h2>
+        <div class="legend map-legend">
+          <span><i class="lg lg-host"></i>{{ t('wall.server_here') }}</span>
+          <span><i class="lg lg-flow"></i>{{ t('wall.legend_flow') }}</span>
+          <span><i class="lg lg-bad"></i>{{ t('wall.legend_bad') }}</span>
+          <span class="hint" id="geo-hint"></span>
+        </div>
+      </div>
+      <div class="wmap" id="geo-map">
+        <canvas id="wall-map-c"></canvas>
+        <div class="map-tip" id="map-tip"></div>
+      </div>
     </div>
-    <div class="card">
-      <div class="card-h"><h2>{{ t('wall.ref_title') }}</h2></div>
-      <ul class="rank" id="ref-list"></ul>
-    </div>
-    <div class="card">
-      <div class="card-h"><h2>{{ t('wall.ips_title') }}</h2></div>
-      <ul class="rank ip-rank" id="ip-list"></ul>
+    <div class="col-stack">
+      <div class="card">
+        <div class="card-h"><h2>{{ t('wall.ref_title') }}</h2></div>
+        <div class="flowbox" id="ref-list" data-scroll="off"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>{{ t('wall.ips_title') }}</h2></div>
+        <div class="flowbox" id="ip-list" data-list="rank ip-rank" data-scroll="off"></div>
+      </div>
     </div>
   </section>
 
@@ -100,21 +113,21 @@
       <div class="attack-body">
         <div class="atk-types">
           <div class="sub-h">{{ t('wall.attack_types') }}</div>
-          <ul class="bars" id="atk-types"></ul>
+          <div class="flowbox" id="atk-types" data-list="bars"></div>
         </div>
         <div class="atk-list">
           <div class="sub-h">{{ t('wall.attack_ips') }}</div>
-          <ul class="mini" id="atk-ips"></ul>
+          <div class="flowbox" id="atk-ips" data-list="mini"></div>
         </div>
         <div class="atk-list">
           <div class="sub-h">{{ t('wall.attack_paths') }}</div>
-          <ul class="mini mono" id="atk-paths"></ul>
+          <div class="flowbox" id="atk-paths" data-list="mini mono"></div>
         </div>
       </div>
     </div>
     <div class="card stream-card">
       <div class="card-h"><h2>{{ t('wall.stream_title') }}</h2><span class="hint" id="stream-hint"></span></div>
-      <ul class="stream" id="stream"></ul>
+      <div class="flowbox stream-box" id="stream" data-list="stream"></div>
     </div>
   </section>
 
@@ -149,12 +162,17 @@ window.WALL_I18N = {
     stopped: {{ t('wall.status_stopped')|tojson }},
     regions: {{ t('wall.regions')|tojson }},
     known: {{ t('wall.known')|tojson }},
+    server: {{ t('wall.server_here')|tojson }},
+    req: {{ t('wall.kpi_requests')|tojson }},
+    bad: {{ t('wall.kpi_bad')|tojson }},
     single: {{ t('wall.kpi_ips')|tojson }}
   },
   lang: {{ current_language()|tojson }},
   version: {{ version|tojson }}
 };
 </script>
+<script src="{{ url_for('static', filename='js/world-map-data.js') }}"></script>
+<script src="{{ url_for('static', filename='js/wall-map.js') }}"></script>
 <script src="{{ url_for('static', filename='js/wall.js') }}"></script>
 </body>
 </html>

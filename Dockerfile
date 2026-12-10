@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 
 # nginx 版本（nginx.org 稳定源），升级时改这里并重建
-ARG NGINX_VERSION=1.30.8
+ARG NGINX_VERSION=1.30.9
 
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}

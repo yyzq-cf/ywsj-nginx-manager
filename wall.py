@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 
 import monitor
 import ssl_manager
+import world_geo
 from ip_region import ip_country, ip_region_cached
 from nginx_manager import NGINX_LOG_DIR, get_nginx_status, list_confs
 
@@ -168,6 +169,12 @@ def snapshot():
     bad_uas = Counter()
     events = deque(maxlen=MAX_EVENTS)
     live = deque(maxlen=MAX_EVENTS)
+    geo_counts = Counter()
+    geo_bad = Counter()
+    geo_recent = Counter()
+    geo_meta = {}
+    flows = deque(maxlen=60)
+    mapped_total = 0
 
     total = 0
     bad_total = 0
@@ -207,6 +214,7 @@ def snapshot():
         country = ip_country(ip)
         if country:
             countries[country] += 1
+        loc = world_geo.locate(ip)
         urls[path] += 1
 
         live.append({
@@ -222,6 +230,25 @@ def snapshot():
 
         probe = _classify(path)
         is_bad = si >= 400 or probe is not None
+
+        # ---- 世界地图定位聚合 ----
+        if loc:
+            gkey = world_geo.key(loc)
+            geo_meta[gkey] = loc
+            geo_counts[gkey] += 1
+            mapped_total += 1
+            if ts >= now_ts - 180:
+                geo_recent[gkey] += 1
+            if is_bad:
+                geo_bad[gkey] += 1
+            flows.append({
+                't': int(ts),
+                'ip': ip,
+                'lat': loc['lat'],
+                'lon': loc['lon'],
+                'bad': 1 if is_bad else 0,
+            })
+
         if not is_bad:
             if m.group('ref'):
                 refs[_ref_host(m.group('ref'))] += 1
@@ -282,6 +309,22 @@ def snapshot():
         })
 
     region_total = sum(regions.values())
+    # ---- 世界地图点位（按坐标聚合，最多 60 个） ----
+    geo_points = []
+    for gkey, cnt in geo_counts.most_common(60):
+        meta = geo_meta.get(gkey) or {}
+        geo_points.append({
+            'name': meta.get('name') or '',
+            'name_en': meta.get('name_en') or meta.get('name') or '',
+            'iso': meta.get('iso') or '',
+            'lat': round(meta.get('lat') or 0, 2),
+            'lon': round(meta.get('lon') or 0, 2),
+            'count': cnt,
+            'bad': geo_bad.get(gkey, 0),
+            'recent': geo_recent.get(gkey, 0),
+            'share': round(cnt / total * 100, 1) if total else 0,
+        })
+
     return {
         'ts': int(now_ts),
         'latency_ms': int((time.time() - started) * 1000),
@@ -313,7 +356,12 @@ def snapshot():
             'top': geo_top,
             'known_pct': round(region_total / total * 100, 1) if total else 0,
             'unknown': total - region_total,
+            'points': geo_points,
+            'mapped': mapped_total,
+            'window': 180,
+            'server': world_geo.server_location(),
         },
+        'flows': list(flows),
         'top_ips': [
             {**row, 'region': ip_region_cached(row['key']),
              'bad': bad_ips.get(row['key'], 0)}
@@ -340,3 +388,7 @@ def snapshot():
         'resources': monitor.get_monitor_data(),
         'certs': _certs(),
     }
+
+
+# 启动后台预热（加载坐标表 / 探测本机位置，不阻塞首个请求）
+world_geo.warmup()

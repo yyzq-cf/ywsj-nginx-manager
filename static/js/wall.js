@@ -172,87 +172,121 @@
     $('#status-legend').innerHTML = lg;
   }
 
-  /* ---------- 来源 treemap ---------- */
-  function layoutCells(items, x, y, w, h, out) {
-    if (!items.length) return;
-    if (items.length === 1) { out.push({ item: items[0], x: x, y: y, w: w, h: h }); return; }
-    var total = items.reduce(function (s, i) { return s + i.value; }, 0) || 1;
-    var acc = 0, split = 1;
-    for (var i = 0; i < items.length - 1; i++) {
-      acc += items[i].value;
-      if (acc >= total / 2) { split = i + 1; break; }
+  /* ---------- 自动上下流动列表 ---------- */
+  var flows = [];
+  var flowLast = 0;
+  function flowTick(t) {
+    var dt = flowLast ? Math.min(0.12, (t - flowLast) / 1000) : 0;
+    flowLast = t;
+    for (var i = 0; i < flows.length; i++) {
+      var f = flows[i];
+      if (f.paused || !f.half || !f.track) continue;
+      f.y += f.speed * dt;
+      if (f.y >= f.half) f.y -= f.half;
+      f.track.style.transform = 'translate3d(0,' + (-f.y).toFixed(2) + 'px,0)';
     }
-    var a = items.slice(0, split), b = items.slice(split);
-    var av = a.reduce(function (s, i) { return s + i.value; }, 0) / total;
-    if (w >= h) {
-      layoutCells(a, x, y, w * av, h, out);
-      layoutCells(b, x + w * av, y, w * (1 - av), h, out);
-    } else {
-      layoutCells(a, x, y, w, h * av, out);
-      layoutCells(b, x, y + h * av, w, h * (1 - av), out);
-    }
+    requestAnimationFrame(flowTick);
   }
 
-  function renderGeo(geo, kpi) {
-    var box = $('#geo-map');
-    var W = box.clientWidth, H = box.clientHeight;
-    if (W < 20 || H < 20) return;
-    var list = (geo.top || []).filter(function (g) { return g.count > 0; });
-    if (geo.unknown > 0) {
-      list = list.concat([{ name: L.unknown || 'Unknown', count: geo.unknown, share: null, unknown: true }]);
-    }
-    list.sort(function (a, b) { return b.count - a.count; });
-    if (!list.length) {
-      box.innerHTML = '<div class="hint" style="padding:1rem">' + esc(L.noData) + '</div>';
-      return;
-    }
-    var total = list.reduce(function (s, g) { return s + g.count; }, 0) || 1;
-    var cells = [];
-    layoutCells(list.map(function (g) { return { value: g.count, g: g }; }), 0, 0, W, H, cells);
+  function Flow(el) {
+    var self = this;
+    this.el = el;
+    this.sig = null;
+    this.track = null;
+    this.y = 0;
+    this.half = 0;
+    this.lastSig = '';
+    this.speed = 14;
+    this.paused = false;
+    el.addEventListener('mouseenter', function () { self.paused = true; });
+    el.addEventListener('mouseleave', function () { self.paused = false; });
+  }
 
-    var html = '';
-    var isLight = document.body.classList.contains('light');
-    cells.forEach(function (c, idx) {
-      var g = c.item.g;
-      var share = g.share != null ? g.share : (g.count / total * 100);
-      var hue = g.unknown ? 220 : (188 + idx * 16) % 360;
-      var sat = g.unknown ? 12 : (isLight ? 64 : 72);
-      // 浅色主题下压深底色，保证白字对比度
-      var lig = g.unknown ? 42 : (isLight ? 40 - (idx % 3) * 3 : 56 - (idx % 3) * 5);
-      var big = (c.w > W * 0.28 && c.h > H * 0.35) ? ' big' : '';
-      var showText = c.w > 46 && c.h > 26;
-      html += '<div class="tm-cell' + big + '" style="left:' + c.x + 'px;top:' + c.y +
-        'px;width:' + Math.max(0, c.w - 2) + 'px;height:' + Math.max(0, c.h - 2) +
-        'px;background:hsl(' + hue + ' ' + sat + '% ' + lig + '% / .88)">' +
-        (showText ? '<span>' + esc(g.name) + '</span><em>' + share.toFixed(1) + '% · ' + fmt(g.count) + '</em>' : '') +
-        '</div>';
-    });
-    box.innerHTML = html;
-    $('#geo-hint').textContent = (geo.top || []).length + ' ' + (L.regions || 'regions');
+  Flow.prototype.set = function (html, sig) {
+    if (sig === this.sig && this.track) return;
+    this.sig = sig;
+    var cls = this.el.getAttribute('data-list') || 'rank';
+    this.el.innerHTML = '<div class="flow-track"><ul class="' + cls + '">' +
+      (html || '<li class="hint">' + esc(L.noData) + '</li>') + '</ul></div>';
+    this.track = this.el.firstChild;
+    this.y = 0;
+    this.track.style.transform = 'translate3d(0,0,0)';
+    var self = this;
+    requestAnimationFrame(function () { self.measure(); });
+  };
+
+  Flow.prototype.measure = function () {
+    var tr = this.track;
+    if (!tr) return;
+    var first = tr.querySelector('ul');
+    if (!first) { this.half = 0; return; }
+    var dup = tr.querySelector('ul[aria-hidden]');
+    var h = first.offsetHeight;
+    var boxH = this.el.clientHeight;
+    var canScroll = this.el.getAttribute('data-scroll') !== 'off';
+    if (canScroll && h > boxH + 1) {
+      if (!dup) {
+        dup = first.cloneNode(true);
+        dup.setAttribute('aria-hidden', 'true');
+        tr.appendChild(dup);
+      }
+      this.half = h + (parseFloat(getComputedStyle(dup).marginTop) || 0);
+    } else {
+      if (dup) tr.removeChild(dup);
+      this.half = 0;
+      this.y = 0;
+      tr.style.transform = 'translate3d(0,0,0)';
+      // 非滚动列表：按整数行裁剪，避免底部出现被硬切的半行
+      var kids = first.children, g = parseFloat(getComputedStyle(first).rowGap) || 0;
+      if (kids.length) {
+        var rh = kids[0].offsetHeight + g;
+        var n = rh > 0 ? Math.max(1, Math.floor((boxH + g) / rh)) : kids.length;
+        for (var k = 0; k < kids.length; k++) kids[k].style.display = (k < n) ? '' : 'none';
+      }
+    }
+  };
+
+  function flowFor(el) {
+    if (!el.__flow) {
+      el.__flow = new Flow(el);
+      flows.push(el.__flow);
+      if (flows.length === 1) requestAnimationFrame(flowTick);
+    }
+    return el.__flow;
+  }
+
+  /* ---------- 世界地图 ---------- */
+  function renderGeo(geo, flowsData) {
+    if (!window.WallMap) return;
+    WallMap.update(geo, flowsData || []);
+    var n = (geo.points || []).length;
+    $('#geo-hint').textContent = n + ' ' + (L.regions || 'regions');
   }
 
   /* ---------- 排行列表 ---------- */
   function renderRank(el, rows, opt) {
     opt = opt || {};
     if (!rows || !rows.length) {
-      el.innerHTML = '<li><span class="k hint">' + esc(L.noData) + '</span></li>';
+      flowFor(el).set('', 'empty');
       return;
     }
     var max = Math.max.apply(null, rows.map(function (r) { return r.count || 0; })) || 1;
     var html = '';
+    var sig = [];
     rows.forEach(function (r, i) {
       var name = r.key;
       if (opt.mapKey) name = opt.mapKey(r) || name;
       var danger = opt.badKey && r[opt.badKey] > 0;
       var tag = '';
       if (opt.tag && r[opt.tag]) tag = '<span class="tag">' + esc(r[opt.tag]) + '</span>';
+      sig.push(r.key + '|' + r.count);
       html += '<li class="' + (danger ? 'danger' : '') + '">' +
         '<span class="bar" style="width:' + Math.max(4, (r.count / max) * 100) + '%"></span>' +
         '<span class="n">' + (i + 1) + '</span>' +
         '<span class="k" title="' + esc(r.key + (name !== r.key ? ' · ' + name : '')) + '">' + esc(name) + '</span>' + tag +
         '<span class="v">' + fmt(r.count) + '</span></li>';
     });
-    el.innerHTML = html;
+    flowFor(el).set(html, sig.join(';'));
   }
 
   /* ---------- 来源渠道中文名 ---------- */
@@ -293,32 +327,35 @@
 
     var types = mal.types || [];
     var tmax = Math.max.apply(null, types.map(function (t) { return t.count; }).concat([1]));
-    var th = '';
-    types.slice(0, 6).forEach(function (t) {
+    var th = '', tsig = [];
+    types.slice(0, 8).forEach(function (t) {
       var name = (I.type && I.type[t.key]) || t.key;
+      tsig.push(t.key + '|' + t.count);
       th += '<li><div class="b-top"><span>' + esc(name) + '</span><b>' + fmt(t.count) + '</b></div>' +
         '<div class="track"><div class="fill" style="width:' + Math.max(3, t.count / tmax * 100) + '%"></div></div></li>';
     });
-    $('#atk-types').innerHTML = th || '<li class="hint">' + esc(L.noData) + '</li>';
+    flowFor($('#atk-types')).set(th, tsig.join(';'));
 
-    $('#atk-ips').innerHTML = (mal.ips || []).slice(0, 6).map(function (r) {
-      return '<li><span title="' + esc(r.key) + '">' + esc(r.key) + '</span><b>' + fmt(r.count) + '</b></li>';
-    }).join('') || '<li class="hint">' + esc(L.noData) + '</li>';
+    var ipHtml = '', ipSig = [];
+    (mal.ips || []).slice(0, 10).forEach(function (r) {
+      ipSig.push(r.key + '|' + r.count);
+      ipHtml += '<li><span title="' + esc(r.key) + '">' + esc(r.key) + '</span><b>' + fmt(r.count) + '</b></li>';
+    });
+    flowFor($('#atk-ips')).set(ipHtml, ipSig.join(';'));
 
-    $('#atk-paths').innerHTML = (mal.paths || []).slice(0, 6).map(function (r) {
-      return '<li><span title="' + esc(r.key) + '">' + esc(r.key) + '</span><b>' + fmt(r.count) + '</b></li>';
-    }).join('') || '<li class="hint">' + esc(L.noData) + '</li>';
+    var pHtml = '', pSig = [];
+    (mal.paths || []).slice(0, 10).forEach(function (r) {
+      pSig.push(r.key + '|' + r.count);
+      pHtml += '<li><span title="' + esc(r.key) + '">' + esc(r.key) + '</span><b>' + fmt(r.count) + '</b></li>';
+    });
+    flowFor($('#atk-paths')).set(pHtml, pSig.join(';'));
   }
 
   /* ---------- 实时请求流 ---------- */
-  var lastStreamKey = '';
   function renderStream(rows) {
-    rows = (rows || []).slice(0, 40);
-    var key = rows.map(function (r) { return r.t + r.ip + r.path; }).join('|');
-    if (key === lastStreamKey) return;
-    lastStreamKey = key;
+    rows = (rows || []).slice(0, 30);
     var el = $('#stream');
-    el.innerHTML = rows.map(function (r) {
+    var html = rows.map(function (r) {
       var isBad = r.status >= 400;
       var reg = r.region || r.ip;
       return '<li class="' + (isBad ? 'bad' : '') + '">' +
@@ -327,13 +364,9 @@
         '<span class="s ' + statusClass(r.status) + '">' + esc(r.status) + '</span>' +
         '<span class="p" title="' + esc(r.path) + '">' + esc(r.path) + '</span>' +
         '</li>';
-    }).join('') || '<li><span class="hint">' + esc(L.noData) + '</span></li>';
-    // 按容器可用高度裁剪，避免最后一行被切掉
-    var guard = 0;
-    while (el.scrollHeight > el.clientHeight + 1 && el.lastElementChild && guard++ < 60) {
-      el.removeChild(el.lastElementChild);
-    }
-    $('#stream-hint').textContent = el.children.length ? el.children.length + ' / ' + rows.length : '';
+    }).join('');
+    flowFor(el).set(html, rows.map(function (r) { return r.t + r.ip + r.path; }).join('|'));
+    $('#stream-hint').textContent = rows.length ? rows.length + '' : '';
   }
 
   /* ---------- 资源环 ---------- */
@@ -401,7 +434,7 @@
 
     renderTrend(trend);
     renderDonut(d.status_dist || {});
-    renderGeo(d.geo || {}, kpi);
+    renderGeo(d.geo || {}, d.flows || []);
     renderRank($('#ref-list'), d.referers, {
       mapKey: function (r) { return refName(r.key); }
     });
@@ -458,8 +491,7 @@
     $('#btn-theme').addEventListener('click', function () {
       document.body.classList.toggle('light');
       localStorage.setItem('wall_theme', document.body.classList.contains('light') ? 'light' : 'dark');
-      // 树图底色随主题变化，需重绘
-      lastStreamKey = '';
+      // 地图底图 / 趋势图配色随主题变化，需重绘
       if (lastData) render(lastData);
     });
 
@@ -518,6 +550,15 @@
   document.addEventListener('DOMContentLoaded', function () {
     tickClock();
     setInterval(tickClock, 1000);
+    var mapCv = document.getElementById('wall-map-c');
+    if (mapCv && window.WallMap) {
+      WallMap.init(mapCv, {
+        server: L.server || '本机',
+        req: L.req || 'req',
+        bad: L.bad || 'bad',
+        en: I.lang === 'en'
+      });
+    }
     initUI();
     poll();
   });

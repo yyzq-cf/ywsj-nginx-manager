@@ -60,6 +60,40 @@ _cache = {}
 _country_cache = {}
 _CACHE_MAX = 512
 
+# 原始字段缓存（国家/省/市/ISP/ISO 代码），供地图定位复用，避免重复查库
+_parts_cache = {}
+_PARTS_MAX = 4096
+
+
+def ip_parts(ip):
+    """原始字段: {country, province, city, isp, iso}；内网/保留/失败返回 None"""
+    if not ip or ':' in ip:
+        return None
+    if ip in _parts_cache:
+        return _parts_cache[ip]
+    out = None
+    try:
+        searcher = _get_searcher()
+        if searcher is not None:
+            region = searcher.search(ip) or ''
+            parts = [p.strip() for p in region.split('|')]
+            while len(parts) < 5:
+                parts.append('')
+            country = parts[0]
+            if country not in ('0', 'Reserved', ''):
+                out = {
+                    'country': country,
+                    'province': parts[1],
+                    'city': parts[2],
+                    'isp': parts[3],
+                    'iso': parts[4].upper(),
+                }
+    except Exception:  # noqa: BLE001
+        out = None
+    if len(_parts_cache) < _PARTS_MAX:
+        _parts_cache[ip] = out
+    return out
+
 
 def ip_region_cached(ip):
     if not ip or ':' in ip:
@@ -80,13 +114,9 @@ def ip_country(ip):
         return _country_cache[ip]
     country = ''
     try:
-        searcher = _get_searcher()
-        if searcher is not None:
-            region = searcher.search(ip) or ''
-            parts = [p.strip() for p in region.split('|')]
-            c = parts[0] if parts else ''
-            if c not in ('0', 'Reserved', ''):
-                country = c
+        p = ip_parts(ip)
+        if p:
+            country = p['country']
     except Exception:  # noqa: BLE001
         country = ''
     country = tr_country(country) or '其他'
